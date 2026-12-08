@@ -2,6 +2,11 @@
  * Dynamic Media Open API video in Franklin:
  * - `/play` URLs → Dynamic Media video player: embed with <iframe>, preserve full query string.
  * - Direct progressive URLs (e.g. …/as/…mp4) → native <video>.
+ * Author a single URL row, or a poster row followed by a URL row.
+ * Variants: `autostart` enables muted autoplay; `nocontrols` hides player controls.
+ * `muted` mutes playback without requiring autoplay.
+ * `loop` enables repeated playback.
+ * `smartcrop` sets the embedded player's mode to smartcrop.
  */
 
 function getFirstUrlFromText(text) {
@@ -89,8 +94,13 @@ function getMimeTypeFromUrl(url) {
 
 export default function decorate(block) {
   const rows = [...block.children];
-  const thumbnailUrl = getPosterUrlFromRow(rows[0]);
-  const rawVideoUrl = getUrlFromRow(rows[1]);
+  const thumbnailUrl = rows.length > 1 ? getPosterUrlFromRow(rows[0]) : '';
+  const rawVideoUrl = getUrlFromRow(rows.length === 1 ? rows[0] : rows[1]);
+  const autoplay = block.classList.contains('autostart');
+  const muted = autoplay || block.classList.contains('muted');
+  const controls = !block.classList.contains('nocontrols');
+  const smartcrop = block.classList.contains('smartcrop');
+  const loop = block.classList.contains('loop');
 
   if (!rawVideoUrl) {
     return;
@@ -105,7 +115,17 @@ export default function decorate(block) {
     wrap.className = 'dm-video-iframe-wrap';
     const iframe = document.createElement('iframe');
     iframe.className = 'dm-video-iframe';
-    iframe.src = videoHref;
+    if (autoplay || muted || !controls || smartcrop || loop) {
+      const playerUrl = new URL(videoHref, window.location.href);
+      if (autoplay) playerUrl.searchParams.set('autoplay', 'true');
+      if (muted) playerUrl.searchParams.set('muted', 'true');
+      if (!controls) playerUrl.searchParams.set('controls', 'false');
+      if (smartcrop) playerUrl.searchParams.set('mode', 'smartcrop');
+      if (loop) playerUrl.searchParams.set('loop', 'true');
+      iframe.src = playerUrl.href;
+    } else {
+      iframe.src = videoHref;
+    }
     iframe.title = 'Video';
     iframe.setAttribute('loading', 'lazy');
     iframe.setAttribute('allowfullscreen', '');
@@ -120,7 +140,10 @@ export default function decorate(block) {
 
   const video = document.createElement('video');
   video.className = 'dm-video-player';
-  video.controls = true;
+  video.controls = controls;
+  video.autoplay = autoplay;
+  video.muted = muted;
+  video.loop = loop;
   video.preload = 'metadata';
   video.playsInline = true;
 
