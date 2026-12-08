@@ -665,7 +665,7 @@ main .page-breadcrumb {
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  font-family: var(--font-body);
+  font-family: var(--font-mono, monospace);
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.12em;
